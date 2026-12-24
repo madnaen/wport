@@ -1,0 +1,35 @@
+// wport - Fast local TCP port checker CLI written in Wang (.wg)
+// Usage: wport [-j|--json] <port>
+
+fn main() {
+    if arg_has("-h") || arg_has("--help") {
+        print("usage: wport [-j|--json] <port>")
+        print("  -j, --json   Emit JSON output")
+        print("  -v, --version")
+        return
+    }
+    if arg_has("-v") || arg_has("--version") {
+        print("wport 0.1.0")
+        return
+    }
+    let as_json = arg_has("-j") || arg_has("--json")
+    let pos = args_pos()
+    if len(pos) < 1 || !str_is_i64(pos[0]) {
+        eprint("wport: expected numeric port (try 'wport --help')")
+        os_exit(2)
+    }
+    let port = pos[0]
+    let out = proc_capture("lsof -nP -iTCP:" + port + " -sTCP:LISTEN 2>/dev/null || true")
+    let busy: bool = str_trim(out) != ""
+    if as_json {
+        var bstr = "false"
+        if busy { bstr = "true" }
+        print("{\"port\":" + port + ",\"listening\":" + bstr + "}")
+    } else {
+        if busy {
+            print(f"port {port}: LISTENING")
+        } else {
+            print(f"port {port}: free")
+        }
+    }
+}
